@@ -23,7 +23,7 @@ tags:
 
 Every SD card dies eventually. Mine chose to do it slowly, one sector at a time, inside the PiXtend that has been reading my heat meters since the [Node-RED days](/blog/2023/code-red-on-fire-or-heat-metering-with-node-red). The first bad sectors showed up in the kernel log, and I know how that story ends: one morning the little Pi-based PLC will not boot, Home Assistant will show flat lines, and I will be crawling through the cellar with a card reader and a bad mood.
 
-Down there hang three Landis+Gyr Ultraheat T230 heat meters: one on the heat pump, one on each of the two heating circuits. They speak wired M-Bus and nothing else. So far a libmbus script on the PiXtend polled them and pushed the values to Home Assistant via MQTT. Instead of flashing yet another SD card, I decided to dig a new tunnel: smaller, self-contained, no SD card at all. An ESP32-S2, a cheap TTL-to-M-Bus module from the Far East, and a web UI that does everything I need day to day.
+Down there hang three Landis+Gyr Ultraheat T230 heat meters: one on the heat pump, one on each of the two heating circuits. They speak wired M-Bus and nothing else. So far a libmbus script on the PiXtend polled them and pushed the values to Home Assistant via MQTT. Instead of flashing yet another SD card, I decided to dig a new tunnel: smaller, self-contained, no SD card at all. An ESP32-S2, a cheap TTL-to-M-Bus module from the Far East, a web UI that does everything I need day to day, and MQTT messages that Home Assistant cannot tell apart from the old ones.
 
 I did not dig this tunnel alone. Meet **Claudia**, my AI tunnel-boring robot (built on Claude, if you want the specs). She has no fur to get dirty, she does not need sleep, and she happily bores several tunnels at once (one project, several parallel threads). Claudia wrote, built and tested. Through a Remote Control session on my notebook she could even flash the firmware herself and check the result on the real device. I measured, re-plugged wires, decided and reviewed. This post tells how that went, dead ends included.
 
@@ -40,7 +40,7 @@ I did not dig this tunnel alone. Meet **Claudia**, my AI tunnel-boring robot (bu
 
 ![Test setup on the desk: the green TTL-to-M-Bus module on the left, the red Olimex ESP32-S2-DevKit-Lipo on the right, wired with jumper leads](/images/blog/2026/12/mbus-concentrator-closeup.jpeg)
 
-![System overview: three heat meters on the M-Bus, the TTL module, the ESP32-S2 and the browser](/images/blog/2026/12/mbus-concentrator-system.png)
+![System overview: three heat meters on the M-Bus, the TTL module, the ESP32-S2, the browser and MQTT to Home Assistant](/images/blog/2026/12/mbus-concentrator-system.png)
 
 The whole thing took from the morning of December 18th to the following noon. Here is how the digging went.
 
@@ -161,7 +161,7 @@ This phase also taught us something about working together: long on-device tests
 
 ### Access Control and Flash Layout
 
-The UI got an optional **password** (user `admin`, stored as a salted hash). With a checkbox, status and readings stay readable without the password – for Home Assistant, for example.
+The UI got an optional **password** (user `admin`, stored as a salted hash). With a checkbox, status and readings stay readable without the password – for scripts and other curious surface-dwellers, for example.
 
 For OTA the question was whether the flash is big enough. With the default partition table the firmware filled 82.5 % of its slot. The new table has **two app slots of 1.75 MB each** (60.8 % used) and its own NVS partition `config`, where each meter is stored separately. Updates work by file upload or `pio run -e ota`. **Internationalisation** came along too: German and English, the browser language decides, English otherwise.
 
@@ -222,17 +222,61 @@ I do not like polling, so it became **one WebSocket per browser** on port 81. Al
 
 The final polish was about the time right after an update: the countdown to the next poll keeps running locally in the browser, the page reloads as soon as the device answers again, and the ESP disconnects cleanly from Wi-Fi before every reboot. That saves about 5 seconds on boot.
 
+## Day 2, Afternoon: MQTT, the Tunnel I Almost Forgot
+
+With the post nearly written, it hit me: Home Assistant does not read REST at all. It gets everything via MQTT, from the libmbus script on the PiXtend. Without MQTT the new concentrator would be a very pretty web page and the old PiXtend would have to keep digging. So one more round with Claudia.
+
+The goal was a **drop-in replacement**: Home Assistant has template sensors on `mbusmeters/<secondary address>`, and none of them should notice that a different machine is talking. That sounds easy until you look at what libmbus-based setups actually send: libmbus' XML converted to JSON, every value a string, values unscaled with the scale hidden in the unit text (`"Flow temperature (1e-1 deg C)"`), XML entities kept (`"Landis &amp; Gyr Ultraheat T230"`), pretty-printed with two spaces. Ugly, but it is *my* ugly, and my sensors depend on it.
+
+So Claudia ported the libmbus record split and its unit, value and function strings into `lib/mbus_proto/src/libmbus_fmt.cpp`. A native test (`test/test_libmbus`) compares the output **byte for byte** with a real message from my broker. If libmbus would write it differently, the build goes red.
+
+| Topic | Payload |
+|---|---|
+| `<base>/<secondary address>` | the reading after every successful poll (base `mbusmeters` by default, retained only if "Retain" is ticked) |
+| `<client id>/status` | `online` / `offline` (last will, retained) |
+| `<client id>/cmd/poll` | any message polls all meters right away |
+
+A few things are there because of the missing PSRAM, again:
+
+- **Own task:** The MQTT client runs separately, so a slow or unreachable broker never blocks the web server. It reconnects with backoff from 5 s up to 5 min.
+- **Streaming:** One reading is 5 to 15 kB of JSON. Instead of building that in RAM, the payload goes out in 512-byte chunks.
+- **Plain TCP only:** A TLS session would need about 40 kB of RAM. We already learned that lesson with the firmware updates. The broker sits in my LAN anyway.
+
+The settings live in the web UI under *Settings → MQTT*: host, port, user, password (write-only in the API), client ID, base topic and retain. Dev builds take `MQTT_*` from the `.env` as defaults until the settings are saved on the device. To watch it work, or to give it a nudge:
+
+```bash
+mosquitto_sub -h broker.local -t 'mbusmeters/#' -v
+mosquitto_pub -h broker.local -t "$CLIENT_ID/cmd/poll" -m now
+```
+
+Once the concentrator publishes, the old reader can be switched off, and Home Assistant just keeps drawing its lines.
+
+### Home Assistant Discovery on Top
+
+Compatibility keeps my old sensors alive, but nobody else wants to write template sensors for libmbus' unit strings by hand. So the same afternoon the concentrator learned **MQTT discovery** (on by default, prefix `homeassistant`). It announces itself and every meter as retained discovery configs:
+
+| Config topic | Entity |
+|---|---|
+| `<prefix>/binary_sensor/mbus_concentrator_<client id>/status/config` | connectivity of the concentrator (from `<client id>/status`) |
+| `<prefix>/sensor/mbus_<secondary address>/<key>/config` | one sensor per measured value of a meter |
+
+Each meter becomes a device of its own in Home Assistant – name from the web UI, manufacturer, model and serial number from the telegram – hanging off the concentrator via `via_device`. The sensors come from the instantaneous, storage-0, untariffed records: `energy` (or `energy_gj` for GJ meters), `volume`, `power`, `flow`, `flow_temp`, `return_temp`, `ext_temp`, `temp_diff` and `pressure`. The mapping table lives in `lib/mbus_proto/src/ha_entities.cpp`, a table, of course, not an if-else chain.
+
+The nice trick: there is no second payload. The state topic is the libmbus reading itself, and a value template picks the record by its unit text and applies the scale (`* 0.1` for `1e-1 deg C`). The old consumers see exactly the same bytes as before, the new entities get proper numbers with units.
+
+Configs go out once per connection and again when a meter's name or its set of values changes; a failed announcement is retried every 30 s. Switching discovery off, or changing the prefix or client ID, publishes empty configs, so Home Assistant cleans up after itself. Only a meter deleted from the concentrator keeps its HA device until I delete it there by hand.
+
 ## What I Take Away
 
 - **Measuring beats guessing.** The test firmware with "TX forced high/low" settled in ten minutes what photos and forum posts could not.
 - **An ESP32-S2 without PSRAM is a narrow tunnel.** 60 kB of heap is enough for M-Bus, web server and Wi-Fi, but not for TLS on the side, not for 56 kB pages in RAM and not for history data. Work the browser can do belongs in the browser.
+- **Compatibility beats elegance.** A byte-for-byte libmbus clone is not pretty, but it means not a single Home Assistant sensor has to change. Discovery on top gives everyone else clean entities from the very same bytes.
 - **Wi-Fi problems are often radio problems.** Wrong AP, modem sleep and too much transmit power all looked like a hanging web server.
 - **With an AI on the team, collaboration is what counts.** It worked best when Claudia laid her assumptions open, announced tests beforehand, and I pushed back early: on net labels, on the gh-pages branch, on the if-else chains.
 
 ## What's Next
 
-- **MQTT:** My broker knows the L+G meters as `mbusmeters/<secondary address>` with libmbus JSON. The design for the MQTT panel is ready. Still open: whether the concentrator sends libmbus-compatible data, its own scaled format with Home Assistant discovery, or both.
-- **Installation in the cellar** with the three T230, and a measurement of the bus voltage under load. Then the PiXtend finally gets its well-earned retirement – before its SD card decides for it.
+- **Installation in the cellar** with the three T230, a measurement of the bus voltage under load, and switching MQTT over from the old reader. Then the PiXtend finally gets its well-earned retirement – before its SD card decides for it.
 - **Full module schematic:** For that I still need a backlit photo, a photo of the bottom side and a few continuity measurements.
 - **A carrier board** for DevKit and module.
 
