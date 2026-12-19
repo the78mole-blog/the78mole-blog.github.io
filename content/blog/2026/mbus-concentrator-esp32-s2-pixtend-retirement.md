@@ -2,7 +2,7 @@
 title: "Retiring the PiXtend – An ESP32-S2 M-Bus Concentrator in a Day and a Bit"
 date: '2026-12-19'
 description: 'My heat meter gateway was dying of SD card rot. Its replacement cost a few euros, came without a datasheet and without PSRAM, and still ended up with a web UI, OTA updates and a live log.'
-image: /images/blog/2026/12/mbus-concentrator-title.jpeg
+image: /images/blog/2026/12/mbus-concentrator-hero.jpeg
 categories:
   - M-Bus
   - Embedded
@@ -88,7 +88,9 @@ Case closed: **the module is labelled from the host's point of view.** Its "TXD"
 
 ### The First Meter Answers
 
-Then the Zenner went onto the bus. 2400 baud, 8E1, broadcast address 254: E5 on SND_NKE, and on REQ_UD2 a 116-byte telegram with a valid checksum. Inside: **114 513 kWh, exactly what the display says.** Plus volume, flow and return temperatures, due-date values and an operating time of roughly ten years. The title photo shows exactly that moment: 27.5 V on the multimeter, 114 513 on the meter's display, and a tangle of jumper wires in between. Hardware understood, bus alive. Time for real firmware.
+Then the Zenner went onto the bus. 2400 baud, 8E1, broadcast address 254: E5 on SND_NKE, and on REQ_UD2 a 116-byte telegram with a valid checksum. Inside: **114 513 kWh, exactly what the display says.** Plus volume, flow and return temperatures, due-date values and an operating time of roughly ten years. The photo shows exactly that moment: 27.5 V on the multimeter, 114 513 on the meter's display, and a tangle of jumper wires in between. Hardware understood, bus alive. Time for real firmware.
+
+![Test bench: multimeter showing 27.5 V on the bus, the M-Bus module and the ESP32-S2 board, and the Zenner zelsius displaying 114513 kWh](/images/blog/2026/12/mbus-concentrator-testbench.jpeg)
 
 ## Day 1, Noon: A Real Firmware
 
