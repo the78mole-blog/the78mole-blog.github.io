@@ -25,7 +25,7 @@ Every SD card dies eventually. Mine chose to do it slowly, one sector at a time,
 
 Down there hang three Landis+Gyr Ultraheat T230 heat meters: one on the heat pump, one on each of the two heating circuits. They speak wired M-Bus and nothing else. So far a libmbus script on the PiXtend polled them and pushed the values to Home Assistant via MQTT. Instead of flashing yet another SD card, I decided to dig a new tunnel: smaller, self-contained, no SD card at all. An ESP32-S2, a cheap TTL-to-M-Bus module from the Far East, and a web UI that does everything I need day to day.
 
-I built it together with Claude, in one project with several parallel threads. Claude wrote, built and tested. Through a Remote Control session on my notebook it could even flash the firmware itself and check the result on the real device. I measured, re-plugged wires, decided and reviewed. This post tells how that went, dead ends included.
+I did not dig this tunnel alone. Meet **Claudia**, my AI tunnel-boring robot (built on Claude, if you want the specs). She never gets dirt in her fur, she does not need sleep, and she happily bores several tunnels at once (one project, several parallel threads). Claudia wrote, built and tested. Through a Remote Control session on my notebook she could even flash the firmware herself and check the result on the real device. I measured, re-plugged wires, decided and reviewed. This post tells how that went, dead ends included.
 
 **Result:** [github.com/the78mole/M-Bus-Concentrator](https://github.com/the78mole/M-Bus-Concentrator)
 
@@ -48,14 +48,14 @@ The whole thing took from the morning of December 18th to the following noon. He
 
 ### The First Schematic
 
-It started with a simple request: a KiCad project with a schematic for the DevKit and the module. A few minutes later it was in the repo, with custom symbols for both boards and a wiring table. Claude read the header pinout off a photo of the board silkscreen, because the Olimex website was not reachable from the cloud sandbox.
+It started with a simple request: a KiCad project with a schematic for the DevKit and the module. A few minutes later it was in the repo, with custom symbols for both boards and a wiring table. Claudia read the header pinout off a photo of the board silkscreen, because the Olimex website was not reachable from the cloud sandbox.
 
 I sent two things straight back:
 
 1. **No net labels.** A schematic where everything is connected by name is an insult to human eyes. Real wires, please.
 2. **VIN on 5 V?** No datasheet, only shop blurbs and forum posts. But the inductor and the 50 V electrolytic cap on the photo hinted at a boost converter on the module, which should be able to make the bus voltage from 5 V.
 
-For the GPIOs, Claude deliberately ignored my suggestion: on the Lipo board, GPIO18 drives the RGB LED. It ended up with GPIO12 (TX), GPIO13 (RX) and GPIO14 (OVERLOAD), neatly side by side on EXT1, while avoiding strapping pins, the 32 kHz crystal, USB, the PSRAM line and the log UART.
+For the GPIOs, Claudia deliberately ignored my suggestion: on the Lipo board, GPIO18 drives the RGB LED. It ended up with GPIO12 (TX), GPIO13 (RX) and GPIO14 (OVERLOAD), neatly side by side on EXT1, while avoiding strapping pins, the 32 kHz crystal, USB, the PSRAM line and the log UART.
 
 ### Reverse Engineering From Two Photos
 
@@ -72,9 +72,9 @@ The reference was the well-known mini master from the University of Paderborn, r
 
 ### First Measurement: Only 15 Volts
 
-I powered the module from 5 V and measured the bus: 15 V. Far too low – idle should be 24 to 30 V. Claude had two suspects: either the transmit input sits low and the module permanently sends "space" (30 V minus the 12 V swing), or 5 V is not enough for the converter.
+I powered the module from 5 V and measured the bus: 15 V. Far too low – idle should be 24 to 30 V. Claudia had two suspects: either the transmit input sits low and the module permanently sends "space" (30 V minus the 12 V swing), or 5 V is not enough for the converter.
 
-Instead of guessing, we built a **test firmware**: TX forced high, TX forced low, a continuous 0x55 pattern, SND_NKE and REQ_UD2 to arbitrary addresses, an address scan and an OVERLOAD indicator. It would not build in the cloud, because the PlatformIO registry is blocked there. So Claude built and flashed it on my notebook via Remote Control.
+Instead of guessing, we built a **test firmware**: TX forced high, TX forced low, a continuous 0x55 pattern, SND_NKE and REQ_UD2 to arbitrary addresses, an address scan and an OVERLOAD indicator. It would not build in the cloud, because the PlatformIO registry is blocked there. So Claudia built and flashed it on my notebook via Remote Control.
 
 The measurement series was short and educational:
 
@@ -84,7 +84,7 @@ The measurement series was short and educational:
 | GPIO12 forced low | ~15 V | **27 V** |
 | swapped with `x`, GPIO13 forced low | ~15 V | 15 V |
 
-Case closed: **the module is labelled from the host's point of view.** Its "TXD" is the input where the ESP's TX belongs. The 15 V from the start came from that input floating or being low. I swapped the wires, Claude fixed the schematic. And on the side: OVERLOAD is high in normal operation, so it is active low.
+Case closed: **the module is labelled from the host's point of view.** Its "TXD" is the input where the ESP's TX belongs. The 15 V from the start came from that input floating or being low. I swapped the wires, Claudia fixed the schematic. And on the side: OVERLOAD is high in normal operation, so it is active low.
 
 ### The First Meter Answers
 
@@ -106,13 +106,13 @@ The first on-device build had three stumbling stones:
 - The Improv library from the registry drags in the Arduino WiFi Shield library, which shadows the ESP32 core's `WiFi.h`. The library now lives directly in the repo.
 - `PIN_RGB_LED` is a core macro in Arduino 3.x, so our own constant had to be renamed.
 
-After that the firmware ran: Wi-Fi, bus polling, 114 513 kWh plus 24 monthly values from four follow-up telegrams. The repo had no `main` branch yet, so Claude created it from the working branch. From then on everything went through pull requests.
+After that the firmware ran: Wi-Fi, bus polling, 114 513 kWh plus 24 monthly values from four follow-up telegrams. The repo had no `main` branch yet, so Claudia created it from the working branch. From then on everything went through pull requests.
 
 ### Tests and CI
 
-Claude moved the M-Bus decoder into an Arduino-free library (`lib/mbus_proto`), with Unity tests for `pio test -e native`: 24 at first, fed with the four real zelsius telegrams (91 records), the Landis+Gyr MWh format and deliberately broken frames. More followed later. GitHub Actions runs the tests and builds `dev` and `release`. Renovate keeps the dependencies fresh, with a dependency dashboard like in my other repos.
+Claudia moved the M-Bus decoder into an Arduino-free library (`lib/mbus_proto`), with Unity tests for `pio test -e native`: 24 at first, fed with the four real zelsius telegrams (91 records), the Landis+Gyr MWh format and deliberately broken frames. More followed later. GitHub Actions runs the tests and builds `dev` and `release`. Renovate keeps the dependencies fresh, with a dependency dashboard like in my other repos.
 
-My review of PR 1 had one core message: **no switch or if-else chains for mappings** – use constant tables and iterate over them. Claude did that for medium names and VIF tables, and then, unasked, applied the same rule to NTP error texts, baud rates and the test firmware commands, whose help text is now generated from the table. That is the kind of initiative I like.
+My review of PR 1 had one core message: **no switch or if-else chains for mappings** – use constant tables and iterate over them. Claudia did that for medium names and VIF tables, and then, unasked, applied the same rule to NTP error texts, baud rates and the test firmware commands, whose help text is now generated from the table. That is the kind of initiative I like.
 
 ## Day 1, Afternoon: The UI Grows, the Heap Shrinks
 
@@ -140,7 +140,7 @@ Two small wishes that pay off in daily use: the RGB LED flickers blue whenever b
 
 ### No PSRAM: The Turning Point
 
-Then the page went dead, the LED glowed yellow, and the board rebooted every 20 to 30 seconds. Not the power supply – a stress test by Claude: two meter entries, 10 s interval, fetches every 2 s. The boot log said it plainly: **"PSRAM chip not found"**. That leaves about 60 kB of heap for everything, and one decoded meter took about 15 kB.
+Then the page went dead, the LED glowed yellow, and the board rebooted every 20 to 30 seconds. Not the power supply – a stress test by Claudia: two meter entries, 10 s interval, fetches every 2 s. The boot log said it plainly: **"PSRAM chip not found"**. That leaves about 60 kB of heap for everything, and one decoded meter took about 15 kB.
 
 That turned into an architecture decision:
 
@@ -155,7 +155,7 @@ The first fix (sorting the scan by signal strength) did not reliably take effect
 
 Then the next surprise: on the near AP the web server accepted connections but did not answer for minutes. Ping and meter polling kept working. The culprit was the ESP's **Wi-Fi modem sleep**, which simply slept through incoming packets. Switched off, and 29 of 30 status requests came back in 14 to 32 ms. The missing one landed on an announced reboot.
 
-This phase also taught us something about working together: long on-device tests that I did not know about locked me out while I was trying things. Since then Claude announces every flash and every test beforehand, with duration and the window in which the page will be gone, and keeps tests short. Also worth knowing: every time you open the serial monitor, the ESP resets.
+This phase also taught us something about working together: long on-device tests that I did not know about locked me out while I was trying things. Since then Claudia announces every flash and every test beforehand, with duration and the window in which the page will be gone, and keeps tests short. Also worth knowing: every time you open the serial monitor, the ESP resets.
 
 ## Day 1, Evening: Password, OTA, English and a Fight With TLS
 
@@ -212,7 +212,7 @@ I wanted screenshots for the README. They do **not** come from the real device, 
 
 ### An "Outage" That Wasn't
 
-In the middle of the night the Zenner suddenly stopped answering. Claude diagnosed read-only, ruled out the firmware, and cautiously suggested a longer interval in case the meter locks itself after too many requests. The real cause: **the power plug of the M-Bus adapter had slipped out.** Plug in, meter back. Some bugs live in the firmware, some in the cable tunnel.
+In the middle of the night the Zenner suddenly stopped answering. Claudia diagnosed read-only, ruled out the firmware, and cautiously suggested a longer interval in case the meter locks itself after too many requests. The real cause: **the power plug of the M-Bus adapter had slipped out.** Plug in, meter back. Some bugs live in the firmware, some in the cable tunnel.
 
 ### Log Tab and WebSocket
 
@@ -227,7 +227,7 @@ The final polish was about the time right after an update: the countdown to the 
 - **Measuring beats guessing.** The test firmware with "TX forced high/low" settled in ten minutes what photos and forum posts could not.
 - **An ESP32-S2 without PSRAM is a narrow tunnel.** 60 kB of heap is enough for M-Bus, web server and Wi-Fi, but not for TLS on the side, not for 56 kB pages in RAM and not for history data. Work the browser can do belongs in the browser.
 - **Wi-Fi problems are often radio problems.** Wrong AP, modem sleep and too much transmit power all looked like a hanging web server.
-- **With an AI on the team, collaboration is what counts.** It worked best when Claude laid its assumptions open, announced tests beforehand, and I pushed back early: on net labels, on the gh-pages branch, on the if-else chains.
+- **With an AI on the team, collaboration is what counts.** It worked best when Claudia laid her assumptions open, announced tests beforehand, and I pushed back early: on net labels, on the gh-pages branch, on the if-else chains.
 
 ## What's Next
 
