@@ -25,7 +25,7 @@ Every SD card dies eventually. Mine chose to do it slowly, one sector at a time,
 
 Down there hang three Landis+Gyr Ultraheat T230 heat meters: one on the heat pump, one on each of the two heating circuits. They speak wired M-Bus and nothing else. So far a libmbus script on the PiXtend polled them and pushed the values to Home Assistant via MQTT. Instead of flashing yet another SD card, I decided to dig a new tunnel: smaller, self-contained, no SD card at all. An ESP32-S2, a cheap TTL-to-M-Bus module from the Far East, and a web UI that does everything I need day to day.
 
-I did not dig this tunnel alone. Meet **Claudia**, my AI tunnel-boring robot (built on Claude, if you want the specs). She never gets dirt in her fur, she does not need sleep, and she happily bores several tunnels at once (one project, several parallel threads). Claudia wrote, built and tested. Through a Remote Control session on my notebook she could even flash the firmware herself and check the result on the real device. I measured, re-plugged wires, decided and reviewed. This post tells how that went, dead ends included.
+I did not dig this tunnel alone. Meet **Claudia**, my AI tunnel-boring robot (built on Claude, if you want the specs). She has no fur to get dirty, she does not need sleep, and she happily bores several tunnels at once (one project, several parallel threads). Claudia wrote, built and tested. Through a Remote Control session on my notebook she could even flash the firmware herself and check the result on the real device. I measured, re-plugged wires, decided and reviewed. This post tells how that went, dead ends included.
 
 **Result:** [github.com/the78mole/M-Bus-Concentrator](https://github.com/the78mole/M-Bus-Concentrator)
 
@@ -55,7 +55,7 @@ I sent two things straight back:
 1. **No net labels.** A schematic where everything is connected by name is an insult to human eyes. Real wires, please.
 2. **VIN on 5 V?** No datasheet, only shop blurbs and forum posts. But the inductor and the 50 V electrolytic cap on the photo hinted at a boost converter on the module, which should be able to make the bus voltage from 5 V.
 
-For the GPIOs, Claudia deliberately ignored my suggestion: on the Lipo board, GPIO18 drives the RGB LED. It ended up with GPIO12 (TX), GPIO13 (RX) and GPIO14 (OVERLOAD), neatly side by side on EXT1, while avoiding strapping pins, the 32 kHz crystal, USB, the PSRAM line and the log UART.
+For the GPIOs, Claudia deliberately ignored my suggestion: on the Lipo board, GPIO18 drives the RGB LED. She settled on GPIO12 (TX), GPIO13 (RX) and GPIO14 (OVERLOAD), neatly side by side on EXT1, while avoiding strapping pins, the 32 kHz crystal, USB, the PSRAM line and the log UART.
 
 ### Reverse Engineering From Two Photos
 
