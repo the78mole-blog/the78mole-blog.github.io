@@ -251,17 +251,31 @@ mosquitto_pub -h broker.local -t "$CLIENT_ID/cmd/poll" -m now
 
 Once the concentrator publishes, the old reader can be switched off, and Home Assistant just keeps drawing its lines.
 
+### Home Assistant Discovery on Top
+
+Compatibility keeps my old sensors alive, but nobody else wants to write template sensors for libmbus' unit strings by hand. So the same afternoon the concentrator learned **MQTT discovery** (on by default, prefix `homeassistant`). It announces itself and every meter as retained discovery configs:
+
+| Config topic | Entity |
+|---|---|
+| `<prefix>/binary_sensor/mbus_concentrator_<client id>/status/config` | connectivity of the concentrator (from `<client id>/status`) |
+| `<prefix>/sensor/mbus_<secondary address>/<key>/config` | one sensor per measured value of a meter |
+
+Each meter becomes a device of its own in Home Assistant – name from the web UI, manufacturer, model and serial number from the telegram – hanging off the concentrator via `via_device`. The sensors come from the instantaneous, storage-0, untariffed records: `energy` (or `energy_gj` for GJ meters), `volume`, `power`, `flow`, `flow_temp`, `return_temp`, `ext_temp`, `temp_diff` and `pressure`. The mapping table lives in `lib/mbus_proto/src/ha_entities.cpp`, a table, of course, not an if-else chain.
+
+The nice trick: there is no second payload. The state topic is the libmbus reading itself, and a value template picks the record by its unit text and applies the scale (`* 0.1` for `1e-1 deg C`). The old consumers see exactly the same bytes as before, the new entities get proper numbers with units.
+
+Configs go out once per connection and again when a meter's name or its set of values changes; a failed announcement is retried every 30 s. Switching discovery off, or changing the prefix or client ID, publishes empty configs, so Home Assistant cleans up after itself. Only a meter deleted from the concentrator keeps its HA device until I delete it there by hand.
+
 ## What I Take Away
 
 - **Measuring beats guessing.** The test firmware with "TX forced high/low" settled in ten minutes what photos and forum posts could not.
 - **An ESP32-S2 without PSRAM is a narrow tunnel.** 60 kB of heap is enough for M-Bus, web server and Wi-Fi, but not for TLS on the side, not for 56 kB pages in RAM and not for history data. Work the browser can do belongs in the browser.
-- **Compatibility beats elegance.** A byte-for-byte libmbus clone is not pretty, but it means not a single Home Assistant sensor has to change.
+- **Compatibility beats elegance.** A byte-for-byte libmbus clone is not pretty, but it means not a single Home Assistant sensor has to change. Discovery on top gives everyone else clean entities from the very same bytes.
 - **Wi-Fi problems are often radio problems.** Wrong AP, modem sleep and too much transmit power all looked like a hanging web server.
 - **With an AI on the team, collaboration is what counts.** It worked best when Claudia laid her assumptions open, announced tests beforehand, and I pushed back early: on net labels, on the gh-pages branch, on the if-else chains.
 
 ## What's Next
 
-- **Home Assistant discovery:** The libmbus format keeps my existing sensors alive. A scaled format with MQTT discovery would make the concentrator useful for everyone else without writing template sensors by hand.
 - **Installation in the cellar** with the three T230, a measurement of the bus voltage under load, and switching MQTT over from the old reader. Then the PiXtend finally gets its well-earned retirement – before its SD card decides for it.
 - **Full module schematic:** For that I still need a backlit photo, a photo of the bottom side and a few continuity measurements.
 - **A carrier board** for DevKit and module.
