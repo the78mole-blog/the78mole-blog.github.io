@@ -182,6 +182,6 @@ If you want to dig through the details yourself:
 
 - Releases: [main board v2.1.3](https://github.com/the78mole/km271-wifi/releases/tag/v2.1.3) and [extension v0.2.2](https://github.com/the78mole/km271-wifi/releases/tag/w5500%2Fv0.2.2)
 - [Project page](https://the78mole.github.io/km271-wifi/) and [hardware description](https://github.com/the78mole/km271-wifi/blob/main/DOC/Hardware%20Description.md)
-- Analyses, in German: [EMC of both boards](https://github.com/the78mole/km271-wifi/blob/main/EXTENSIONS/ETH_W5500/DOC/Simulation/README.md), [USB and antenna](https://github.com/the78mole/km271-wifi/blob/main/DOC/EMV-USB/README.md), [power](https://github.com/the78mole/km271-wifi/blob/main/DOC/Power-Analysis/README.md)
+- Analyses, in German (Google Translate is your friend): [EMC of both boards](https://github.com/the78mole/km271-wifi/blob/main/EXTENSIONS/ETH_W5500/DOC/Simulation/README.md), [USB and antenna](https://github.com/the78mole/km271-wifi/blob/main/DOC/EMV-USB/README.md), [power](https://github.com/the78mole/km271-wifi/blob/main/DOC/Power-Analysis/README.md)
 
 The next post should have photos instead of renders. And, if all goes well, no smoke in them.
