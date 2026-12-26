@@ -56,7 +56,7 @@ The outline is familiar, but little else stayed put:
 | 3.3 V supply | own LDO, two jumpers | from the main board | the LDO sat in the way of the isolation |
 | Isolation | no rule in the layout | 2.54 mm between line side and all other copper, 1.4 mm at the LED pads of the jack | designed for 1500 V rms |
 | RJ45 jack | Würth 634008137521 | Hanbo RJ45-884-810-3, shielded SMD type | shield soldered to the board |
-| Transformer | pricier type | H1102NLT, pin-compatible | cost |
+| Transformer | 2.79 USD | H1102NLT, pin-compatible, 0.31 USD | cost |
 | Shield to GND | 1 nF | 1 nF/3 kV, 100 Ω and an ESD diode | EMC and ESD |
 | W5500 protection | none | TVS array ULC0524P towards the transformer | ESD |
 | Line-side capacitors | 4.7 nF, 0603 | 4.7 nF/1 kV, 1206 | voltage rating |
@@ -146,7 +146,7 @@ Ethernet draws more on average, but it has no transmit peaks, and peaks are what
 
 The main board went from v2.0.7 to v2.1.3. Besides the SPI resistors, one change matters: **R9**, at the oil meter input, went from 330 Ω to 680 Ω. With a 5 V signal, the old value put 3.76 V on a pin that tolerates 3.6 V. Now it's 2.98 V. The meter has to switch to 5 V for this to work.
 
-The rest is housekeeping. R6, R28 and R69 to R72 changed so that the board needs fewer different values. All in all, the parts list is five lines shorter. One of those changes makes my last post outdated: it gives **2.2 Ω** for the USB series resistors R69/R70. They are **22 Ω** now, and they also moved right next to the ESP32-S3.
+The rest is housekeeping. R6, R28 and R69 to R72 changed so that the board needs fewer different values. All in all, the parts list is five lines shorter. The mini USB socket, last month's second most expensive part, went from a Würth type at 1.17 USD to one from Jing Extension at about 0.09 USD, with the same footprint. One of those changes makes my last post outdated: it gives **2.2 Ω** for the USB series resistors R69/R70. They are **22 Ω** now, and they also moved right next to the ESP32-S3.
 
 While openEMS was warm, I ran the USB lines and the WiFi antenna through it as well. The USB pair has about 126 Ω differential impedance instead of the textbook 90 Ω, which isn't critical at the 12 Mbit/s the S3 supports. The antenna reaches 76 to 86 % radiation efficiency on the board.
 
