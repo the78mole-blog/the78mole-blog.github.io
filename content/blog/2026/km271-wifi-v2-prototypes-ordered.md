@@ -63,7 +63,7 @@ The outline is familiar, but little else stayed put:
 | Crystal | HC49 | 3225 SMD | picked for easy assembly |
 | PoE connector | Micro-Match | 1×8 socket, not fitted | prepared only |
 
-Two footnotes. The PoE connector is exactly that, a connector: the PoE supply behind it doesn't exist yet. And "designed for 1500 V" means the layout distances are there, not that the isolation is proven. The jack's data sheet only promises 1000 V AC or 1500 V DC, so a high-voltage test on the prototype is still on the list.
+Two footnotes. The PoE connector is exactly that, a connector: the PoE supply behind it doesn't exist yet. And "designed for 1500 V" means the layout distances are there, not that the isolation is proven. The jack's data sheet only promises 1000 V AC or 1500 V DC, and my burrow has no high-voltage test equipment, so I won't be testing it either. Take the 1500 V as a design target, nothing more.
 
 It's also tight down there. The metal can of the ESP32-S3 module, which sits on GND, ends only about 0.3 mm below the extension. That area has no parts on the bottom side, KiCad enforces this with a rule area and a height limit, and an acrylic adhesive pad goes in between as insulation.
 
@@ -172,7 +172,6 @@ To avoid repeating all this by hand, every release now comes with Gerbers, BOM a
 Now I wait, which moles are famously bad at. Once the boards arrive, reality gets its turn:
 
 - first power-up
-- the high-voltage test of the isolation
 - an EMC measurement, mainly between 250 and 900 MHz, to see how well the model did
 - the brown-out test in my own Logamatic 2107 M
 - firmware that switches WiFi off while Ethernet is connected
